@@ -15,6 +15,15 @@ PF.Metrics = (function () {
     String(a.id || '').localeCompare(String(b.id || ''));
   const byDateDesc = (a, b) => byDateAsc(b, a);
 
+  const createdMs = m => {
+    if (typeof m.created === 'number' && Number.isFinite(m.created)) return m.created;
+    const t = Date.parse(m.created || '');
+    return Number.isFinite(t) ? t : 0;
+  };
+  const byCreatedAsc = (a, b) =>
+    (createdMs(a) - createdMs(b)) ||
+    String(a.id || '').localeCompare(String(b.id || ''));
+
   /* Campos de progreso físico: etiqueta, unidad, decimales y qué dirección es "mejor" */
   const FIELDS = [
     { key: 'weight', label: 'Peso', short: 'Peso', unit: 'kg', dec: 1, group: 'comp', better: 'goal' },
@@ -158,21 +167,23 @@ PF.Metrics = (function () {
 
   /* ---- Panel de progreso completo de un cliente ---- */
   function progress(client, measures) {
-    const asc = measures.slice().sort(byDateAsc), series = {};
-    FIELDS.forEach(f => { series[f.key] = asc.filter(m => m[f.key] != null).map(m => ({ date: m.date, value: m[f.key] })); });
+    const asc = measures.slice().sort(byDateAsc);
+    const byFirst = measures.slice().sort(byCreatedAsc);
+    const series = {};
+    FIELDS.forEach(f => { series[f.key] = byFirst.filter(m => m[f.key] != null).map(m => ({ date: m.date, value: m[f.key] })); });
     const fields = FIELDS.filter(f => series[f.key].length).map(f => {
       const s = series[f.key], first = s[0].value, last = s[s.length - 1].value, delta = round(last - first, f.dec || 1);
       const wNow = series.weight.length ? series.weight[series.weight.length - 1].value : client.weight;
       const cat = f.key === 'fat' ? fatCat(client.sex, last, client.age) : f.key === 'waist' ? waistCat(client.sex, last) : f.key === 'water' ? waterCat(client.sex, last) : f.key === 'visceral' ? visceralCat(last) : f.key === 'rhr' ? rhrCat(last) : f.key === 'metAge' ? metAgeCat(last, client.age) : f.key === 'bmr' ? bmrCat(client, last, wNow) : null;
       return { def: f, series: s, first, last, delta, tone: s.length > 1 ? tone(f, delta, client) : 'neutral', n: s.length, cat };
     });
-    const dAsc = asc.map(m => ({ date: m.date, weight: m.weight ?? null, ...derived(client, m) })), dser = k => dAsc.filter(d => d[k] != null);
+    const dAsc = byFirst.map(m => ({ date: m.date, weight: m.weight ?? null, ...derived(client, m) })), dser = k => dAsc.filter(d => d[k] != null);
     const dfield = (key, label, unit, dec, better, cat) => {
       const s = dser(key); if (!s.length) return null;
       const first = s[0][key], last = s[s.length - 1][key], delta = round(last - first, dec);
       return { key, label, unit, dec, first, last, delta, n: s.length, tone: s.length > 1 ? tone({ better }, delta, client) : 'neutral', cat: cat ? cat(last) : null, series: s.map(d => ({ date: d.date, value: d[key] })) };
     };
-    const lastFull = dAsc.filter(d => d.fatMass != null).slice(-1)[0] || null, lastM = asc[asc.length - 1] || null;
+    const lastFull = dAsc.filter(d => d.fatMass != null).slice(-1)[0] || null, lastM = byFirst[byFirst.length - 1] || null;
     const weightNow = series.weight.length ? series.weight[series.weight.length - 1].value : (client.weight || null);
     const fatNow = series.fat.length ? series.fat[series.fat.length - 1].value : null;
     const dvs = [
@@ -187,7 +198,7 @@ PF.Metrics = (function () {
     return {
       client, count: asc.length, asc, series, fields, derived: dvs, goals: goals(client, series), highlights, lastM,
       now: { weight: weightNow, fat: fatNow, bmi: bmiNow, bmiCat: bmiCat(bmiNow, client.age), fatCat: fatCat(client.sex, fatNow, client.age), lastFull },
-      first: asc[0] || null, last: lastM
+      first: byFirst[0] || null, last: byFirst[byFirst.length - 1] || null
     };
   }
 
