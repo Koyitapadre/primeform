@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="PRIMEFORM">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://uislhzyhrhrfogciyjle.supabase.co wss://uislhzyhrhrfogciyjle.supabase.co https://cdn.jsdelivr.net; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#050c18">
+    <meta name="description"
+        content="Perfil del cliente en PRIMEFORM: plan de entrenamiento, progreso físico y nutrición.">
+    <title>PRIMEFORM — Perfil</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="viewer-mode gated">
+    <noscript>
+        <p style="padding:24px;color:#fff;font:16px sans-serif">PRIMEFORM necesita JavaScript activado para funcionar.
+        </p>
+    </noscript>
+
+    <div class="app">
+        <main class="main">
+            <div
+                style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap">
+                <div class="brand" style="margin:0">
+                    <img class="brand-mark" src="assets/logo-mark.webp" alt="" width="40" height="40">
+                    <div>
+                        <strong class="wordmark"><span>PRIME</span>FORM</strong>
+                        <small>PERFIL DEL CLIENTE</small>
+                    </div>
+                </div>
+                <button class="btn small" id="pfClientLogoutBtn" type="button">Cerrar sesión</button>
+            </div>
+
+            <section class="section active" id="page-portal">
+                <div id="portalBody"></div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modalbox">
+            <div class="modalhead">
+                <h2 id="modalTitle">Detalle</h2>
+                <button class="close" data-action="modal:close" type="button" aria-label="Cerrar">×</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modalfoot">
+                <button class="btn" data-action="modal:close" type="button">Cerrar</button>
+                <button class="btn primary" id="modalSave" type="button" hidden>Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="report" id="report" hidden></div>
+    <div class="gate" id="gate" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Scripts base (solo lectura, sin controladores de admin) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/events.js"></script>
+    <script src="js/models/Validate.js"></script>
+    <script src="js/models/Schema.js"></script>
+    <script src="js/models/Storage.js"></script>
+    <script src="js/models/SyncMerge.js"></script>
+    <script src="js/models/Vault.js"></script>
+    <script src="js/models/Store.js"></script>
+    <script src="js/models/SupabaseClient.js"></script>
+    <script src="js/models/Metrics.js"></script>
+    <script src="js/models/Advisory.js"></script>
+    <script src="js/models/ExerciseLibrary.js"></script>
+    <script src="js/models/ExerciseGuides.js"></script>
+    <script src="js/models/Legal.js"></script>
+    <script src="js/models/Selectors.js"></script>
+    <script src="js/views/Toast.js"></script>
+    <script src="js/views/Modal.js"></script>
+    <script src="js/views/AdvisoryView.js"></script>
+    <script src="js/views/Charts.js"></script>
+    <script src="js/views/ExerciseArt.js"></script>
+    <script src="js/views/ExerciseGuideView.js"></script>
+    <script src="js/views/ProgressView.js"></script>
+    <script src="js/views/LegalView.js"></script>
+    <script src="js/views/ReportView.js"></script>
+    <script src="js/views/PortalView.js"></script>
+    <script src="js/controllers/PortalController.js"></script>
+    <script src="js/controllers/ReportController.js"></script>
+    <script src="js/controllers/LegalController.js"></script>
+    <script src="js/pwa.js"></script>
+    <script src="js/controllers/PwaController.js"></script>
+    <script src="js/perfil.js"></script>
+</body>
+
+</html>

@@ -1,16 +1,14 @@
 /* ============================================================
-   MODELO · Sync (sincronización en la nube con Supabase)
-   - Sincroniza las colecciones locales (clients, exercises, workouts, measures,
-     nutrition, checkins) con Postgres mediante PF.Supabase.
-   - Si el usuario tiene rol 'admin': baja cambios remotos, combina si aplica y sube
-     los cambios locales tras cada edición (con debounce) o periódicamente.
-   - Si el usuario tiene rol 'client': solo descarga su plan autorizado por RLS en
-     modo efímero (solo lectura).
+   MODELO · Sync (sincronización directa en la nube con Supabase)
+   - Supabase es la única fuente persistente de datos.
+   - Rol 'admin': descarga el estado remoto de Postgres y sube
+     cada cambio casi al instante (debounce de 300 ms).
+   - Rol 'client': descarga su plan autorizado por RLS en modo efímero.
    ============================================================ */
 PF.Sync = (function () {
   const TABLES = ['clients', 'exercises', 'workouts', 'measures', 'nutrition', 'checkins'];
   const MIN_PASS = 16, ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  const cfg = { pollMs: 25000, debounceMs: 1500 };
+  const cfg = { pollMs: 20000, debounceMs: 300 };
   const st = { status: 'off', error: '', last: 0, busy: false, dirty: false, seq: 0, running: false, timer: null, poll: null, fails: 0, hooks: false };
   const subs = [];
   const Store = () => PF.Store;
@@ -35,47 +33,26 @@ PF.Sync = (function () {
     if (!isSupabaseReady()) { setStatus('off'); return; }
     const role = PF.Supabase.role();
 
-    // Modo cliente: solo lectura de su propio plan desde Supabase
     if (role === 'client') {
       const remote = await PF.Supabase.pullAll();
       Store().loadEphemeral(remote);
       return;
     }
 
-    // Modo admin: si no hay cambios locales pendientes, traer estado remoto; si hay cambios, subir
     if (!st.dirty) {
       const remote = await PF.Supabase.pullAll();
-      const local = Store().exportForSync().data;
-      const remoteHasData = TABLES.some(k => (remote[k] || []).length > 0);
-      const localHasData = TABLES.some(k => (local[k] || []).length > 0);
-
-      if (remoteHasData) {
-        // Combinar remoto con local para no perder ediciones recientes sin subir
-        const merged = { clients: [], workouts: [], measures: [], nutrition: [], checkins: [], exercises: [] };
-        TABLES.forEach(k => {
-          const byId = new Map();
-          (remote[k] || []).forEach(r => byId.set(r.id, r));
-          (local[k] || []).forEach(r => { if (!byId.has(r.id)) byId.set(r.id, r); });
-          merged[k] = Array.from(byId.values());
-        });
-        Store().applyRemoteData(merged);
-      } else if (localHasData) {
-        // Primera subida inicial si la nube está vacía y hay datos locales
-        st.dirty = true;
-      }
+      Store().applyRemoteData(remote);
+      return;
     }
 
-    if (st.dirty) {
-      const seqAt = st.seq;
-      const current = Store().exportForSync().data;
-      // Importante: subir 'clients' primero por las llaves foráneas en Postgres
-      await PF.Supabase.pushCollection('clients', current.clients);
-      for (const table of TABLES) {
-        if (table === 'clients') continue;
-        await PF.Supabase.pushCollection(table, current[table]);
-      }
-      if (st.seq === seqAt) st.dirty = false;
+    const seqAt = st.seq;
+    const current = Store().exportForSync().data;
+    await PF.Supabase.pushCollection('clients', current.clients);
+    for (const table of TABLES) {
+      if (table === 'clients') continue;
+      await PF.Supabase.pushCollection(table, current[table]);
     }
+    if (st.seq === seqAt) st.dirty = false;
   }
 
   async function tick() {
@@ -95,7 +72,7 @@ PF.Sync = (function () {
     } finally {
       st.busy = false;
       if (st.running && (st.dirty || st.status === 'offline' || st.status === 'error')) {
-        schedule(st.status === 'idle' ? cfg.debounceMs : Math.min(120000, 5000 * Math.pow(2, Math.min(st.fails, 5))));
+        schedule(st.status === 'idle' ? cfg.debounceMs : Math.min(120000, 3000 * Math.pow(2, Math.min(st.fails, 5))));
       }
     }
   }
@@ -111,9 +88,9 @@ PF.Sync = (function () {
       st.seq++;
       schedule(cfg.debounceMs);
     });
-    window.addEventListener('online', () => { if (st.running) schedule(300); });
+    window.addEventListener('online', () => { if (st.running) schedule(150); });
     window.addEventListener('offline', () => { if (st.running) setStatus('offline'); });
-    document.addEventListener('visibilitychange', () => { if (st.running && !document.hidden) schedule(300); });
+    document.addEventListener('visibilitychange', () => { if (st.running && !document.hidden) schedule(200); });
   }
 
   function start() {
@@ -121,13 +98,12 @@ PF.Sync = (function () {
     if (!isSupabaseReady()) { setStatus('off'); return; }
     st.running = true;
     setStatus('syncing');
-    schedule(100);
+    schedule(50);
     st.poll = setInterval(() => { if (!document.hidden) tick(); }, cfg.pollMs);
   }
 
   function stop() { st.running = false; clearTimeout(st.timer); clearInterval(st.poll); st.poll = null; }
 
-  /* ---------- Acciones públicas compatibles con SyncController ---------- */
   async function connect() {
     if (!isSupabaseReady()) throw new Error('Iniciá sesión primero para sincronizar con la nube');
     start();
@@ -142,7 +118,7 @@ PF.Sync = (function () {
     return tick();
   };
   async function versions() { return []; }
-  async function restoreVersion() { throw new Error('El historial de versiones se administra desde los respaldos o Supabase'); }
+  async function restoreVersion() { throw new Error('El historial de versiones se administra desde Supabase'); }
   const configure = o => Object.assign(cfg, o);
   const onStatus = fn => { subs.push(fn); };
 

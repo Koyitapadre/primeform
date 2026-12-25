@@ -1,7 +1,6 @@
 /* ============================================================
    CONTROLADOR · Seguridad
-   Arranque (aviso de privacidad / desbloqueo), contraseña con cifrado,
-   bloqueo manual y bloqueo automático por inactividad.
+   Arranque de sesión y bloqueo manual hacia login.html.
    ============================================================ */
 PF.Controllers.Security = (function () {
   const V = PF.Views, Store = PF.Store, Vault = PF.Vault, Meta = PF.Meta;
@@ -13,25 +12,46 @@ PF.Controllers.Security = (function () {
   function startIdle() {
     if (!Vault.active()) return;
     const reset = () => { clearTimeout(idleTimer); idleTimer = setTimeout(lockNow, IDLE_MS); };
-    if (!idleBound) { idleBound = true; ['click', 'keydown', 'mousemove', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, reset, { passive: true })); }
+    if (!idleBound) {
+      idleBound = true;
+      ['click', 'keydown', 'mousemove', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
+    }
     reset();
   }
-  // Recargar borra los datos de la memoria y vuelve a pedir la contraseña
-  function lockNow() { location.reload(); }
 
-  function afterLoad() { PF.Controllers.App.renderAll(); startIdle(); PF.Controllers.Sync.start(); }
+  // Bloquea la sesión y redirige de inmediato a login.html
+  async function lockNow() {
+    clearTimeout(idleTimer);
+    if (Vault.lock) Vault.lock();
+    if (PF.Supabase && PF.Supabase.signOut) {
+      try { await PF.Supabase.signOut(); } catch (e) { /* nada */ }
+    }
+    window.location.replace('login.html');
+  }
+
+  function afterLoad() {
+    PF.Controllers.App.renderAll();
+    startIdle();
+    PF.Controllers.Sync.start();
+  }
 
   function promptUnlock() {
     V.Gate.unlock(async (pass, ctl) => {
       ctl.busy(true);
       try {
         const data = await Vault.unlock(pass);
-        Store.load(data); fails = 0;
-        V.Gate.hide(); afterLoad();
+        Store.load(data);
+        fails = 0;
+        V.Gate.hide();
+        afterLoad();
       } catch (e) {
-        fails++; ctl.busy(false);
+        fails++;
+        ctl.busy(false);
         ctl.error(fails >= 3 ? 'Contraseña incorrecta. Esperá unos segundos antes de reintentar.' : 'Contraseña incorrecta');
-        if (fails >= 3) { ctl.busy(true); setTimeout(() => ctl.busy(false), Math.min(30000, fails * 2000)); }
+        if (fails >= 3) {
+          ctl.busy(true);
+          setTimeout(() => ctl.busy(false), Math.min(30000, fails * 2000));
+        }
       }
     });
   }
@@ -39,25 +59,11 @@ PF.Controllers.Security = (function () {
   function start() {
     Store.onError(() => V.Toast.show('⚠ No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado'));
     if (!PF.Storage.available()) V.Toast.show('⚠ Tu navegador bloquea el almacenamiento: los datos no se guardarán');
-    if (Vault.isEnabled()) { promptUnlock(); return; }
     Store.boot();
     afterLoad();
-    // Espacio del equipo: tras la bienvenida, la contraseña es OBLIGATORIA (los datos nunca quedan sin cifrar)
-    const next = () => { if (PF.Config.requirePassword && !Vault.isEnabled()) forceSetup(); else V.Gate.hide(); };
-    if (!Meta.get().accepted || Meta.get().legalV !== PF.Legal.VERSION) V.Gate.welcome(() => { Meta.set({ accepted: PF.Utils.today(), legalV: PF.Legal.VERSION }); next(); });
-    else next();
-  }
-  function forceSetup() {
-    V.Gate.setup(async (v, ctl) => {
-      const e = validatePass(v), first = e.pass || e.confirm || e.ack;
-      if (first) { ctl.error(first); return; }
-      ctl.busy(true);
-      try { await Store.enableVault(v.pass); V.Gate.hide(); startIdle(); PF.Controllers.Sync.start(); V.Toast.show('Protección activada: los datos se guardan cifrados'); }
-      catch (err) { ctl.busy(false); ctl.error('No se pudo activar el cifrado en este navegador'); }
-    });
+    V.Gate.hide();
   }
 
-  /* ---- Contraseña ---- */
   function validatePass(v) {
     const e = {};
     if (!v.pass || v.pass.length < 10) e.pass = 'Usá al menos 10 caracteres';
@@ -66,6 +72,7 @@ PF.Controllers.Security = (function () {
     if (!v.ack) e.ack = 'Confirmá que entendés que no hay recuperación';
     return e;
   }
+
   function enable() {
     V.Forms.passwordSetup({
       async onSubmit(v) {
@@ -73,20 +80,32 @@ PF.Controllers.Security = (function () {
         if (Object.keys(errors).length) return PF.Controllers.App.fail('pwSetup', { errors });
         try {
           await Store.enableVault(v.pass);
-          V.Modal.close(); startIdle(); V.Toast.show('Contraseña activada: tus datos ahora se guardan cifrados');
-        } catch (e) { V.Toast.show('No se pudo activar el cifrado en este navegador'); }
+          V.Modal.close();
+          startIdle();
+          V.Toast.show('Contraseña activada');
+        } catch (e) {
+          V.Toast.show('No se pudo activar la protección');
+        }
       }
     });
   }
+
   function disable() {
-    if (PF.Config.requirePassword) { V.Toast.show('Este espacio exige contraseña: no se puede quitar'); return; }
+    if (PF.Config.requirePassword) {
+      V.Toast.show('Este espacio exige contraseña: no se puede quitar');
+      return;
+    }
     V.Forms.passwordConfirm({
-      title: 'Quitar la contraseña', saveLabel: 'Quitar contraseña',
-      intro: 'Los datos volverán a guardarse <b>sin cifrar</b> en este navegador. Ingresá tu contraseña para confirmar.',
+      title: 'Quitar la contraseña',
+      saveLabel: 'Quitar contraseña',
+      intro: 'Confirmá tu contraseña para continuar.',
       async onSubmit(v) {
         if (!v.pass) return PF.Controllers.App.fail('pwConfirm', { errors: { pass: 'Ingresá la contraseña' } });
         if (!(await Vault.verify(v.pass))) return PF.Controllers.App.fail('pwConfirm', { errors: { pass: 'Contraseña incorrecta' } });
-        await Store.disableVault(); clearTimeout(idleTimer); V.Modal.close(); V.Toast.show('Contraseña desactivada');
+        await Store.disableVault();
+        clearTimeout(idleTimer);
+        V.Modal.close();
+        V.Toast.show('Contraseña desactivada');
       }
     });
   }
@@ -96,5 +115,6 @@ PF.Controllers.Security = (function () {
     PF.Events.on('security:disable', disable);
     PF.Events.on('security:lock', lockNow);
   }
+
   return { init, start, refresh };
 })();

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="PRIMEFORM">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://uislhzyhrhrfogciyjle.supabase.co wss://uislhzyhrhrfogciyjle.supabase.co https://cdn.jsdelivr.net; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#050c18">
+    <meta name="description"
+        content="Plataforma privada de seguimiento de entrenamiento: programación personalizada, progreso físico, nutrición y revisiones.">
+    <title>PRIMEFORM — Revisiones</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="gated">
+    <noscript>
+        <p style="padding:24px;color:#fff;font:16px sans-serif">PRIMEFORM necesita JavaScript activado para funcionar.
+        </p>
+    </noscript>
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand"><img class="brand-mark" src="assets/logo-mark.webp" alt="" width="46" height="46">
+                <div><strong class="wordmark"><span>PRIME</span>FORM</strong><small>PERSONALIZED WORKOUT
+                        TRACKING</small></div>
+            </div>
+            <div>
+                <div class="nav-label">ESPACIO DE TRABAJO</div>
+                <nav class="nav">
+                    <a href="index.html"><span class="ico">▦</span> Resumen</a>
+                    <a href="clientes.html"><span class="ico">♙</span> Clientes</a>
+                    <a href="entrenamientos.html"><span class="ico">↗</span> Entrenamientos</a>
+                    <a href="progreso.html"><span class="ico">⌁</span> Progreso físico</a>
+                    <a href="nutricion.html"><span class="ico">◉</span> Nutrición</a>
+                    <a class="active" href="revisiones.html"><span class="ico">☷</span> Revisiones</a>
+                    <a href="biblioteca.html"><span class="ico">▤</span> Biblioteca</a>
+                    <a href="perfil.html"><span class="ico">☺</span> Perfil</a>
+                </nav>
+            </div>
+            <div>
+                <div class="nav-label">SISTEMA</div>
+                <nav class="nav">
+                    <a href="ajustes.html"><span class="ico">⚙</span> Datos y ajustes</a>
+                </nav>
+            </div>
+            <div class="sidebar-foot"><strong>Tus datos y nube</strong>Sincronizados con Supabase y respaldados en este
+                navegador.<div class="legal-links"><button type="button" class="linkbtn" data-action="legal:open"
+                        data-doc="privacy">Privacidad</button> · <button type="button" class="linkbtn"
+                        data-action="legal:open" data-doc="terms">Términos</button> · <button type="button"
+                        class="linkbtn" data-action="pwa:help">Instalar
+                        app</button></div>
+            </div>
+        </aside>
+        <main class="main">
+            <header class="topbar">
+                <div class="topright"><button class="btn small mobile-menu" id="menuBtn"
+                        data-action="menu:toggle">☰</button><span class="crumb">Espacio del equipo / <b
+                            id="crumb">Revisiones</b></span></div>
+                <div class="topright"><button type="button" class="syncchip off" id="syncChip" data-action="sync:open"
+                        hidden title="Sincronización del equipo"></button><span class="pill" id="secPill">Datos en este
+                        dispositivo</span><button class="btn small" id="lockBtn" data-action="security:lock" hidden>🔒
+                        Bloquear</button></div>
+            </header>
+            <div class="installbanner" id="installBanner" hidden></div>
+            <div class="content">
+                <section class="section active" id="page-checkins">
+                    <div class="pagehead">
+                        <div>
+                            <div class="eyebrow">CONTACTO CONTINUO</div>
+                            <h1>Revisiones</h1>
+                            <p>Organizá los check-ins semanales y anotá recuperación, energía, sueño y adherencia.</p>
+                        </div><button class="btn primary" data-action="checkin:new">＋ Nueva revisión</button>
+                    </div>
+                    <div id="checkinsList"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modalbox">
+            <div class="modalhead">
+                <h2 id="modalTitle">Formulario</h2><button class="close" data-action="modal:close"
+                    aria-label="Cerrar">×</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modalfoot"><button class="btn" data-action="modal:close">Cancelar</button><button
+                    class="btn primary" id="modalSave">Guardar</button></div>
+        </div>
+    </div>
+    <div class="report" id="report" hidden></div>
+    <div class="gate" id="gate">
+        <div class="gatebox" role="dialog" aria-modal="true" aria-labelledby="gInitTitle">
+            <img class="gatelogo" src="assets/logo-full.webp" alt="PRIMEFORM" width="320" height="211">
+            <h1 id="gInitTitle">PRIMEFORM</h1>
+            <p class="muted">Verificando tu sesión…</p>
+        </div>
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="Navegación principal">
+        <a href="index.html"><span aria-hidden="true">▦</span><b>Resumen</b></a>
+        <a href="clientes.html"><span aria-hidden="true">♙</span><b>Clientes</b></a>
+        <a href="entrenamientos.html"><span aria-hidden="true">↗</span><b>Rutinas</b></a>
+        <a href="progreso.html"><span aria-hidden="true">⌁</span><b>Progreso</b></a>
+        <button type="button" data-action="menu:toggle"><span aria-hidden="true">☰</span><b>Más</b></button>
+    </nav>
+    <div class="confirm" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"
+        aria-describedby="confirmBody" hidden>
+        <div class="confirm-box">
+            <div class="confirm-icon" aria-hidden="true">⚠</div>
+            <h2 id="confirmTitle">Confirmar</h2>
+            <div id="confirmBody"></div>
+            <div class="confirm-type" id="confirmType" hidden><label for="confirmInput"
+                    id="confirmTypeLabel"></label><input id="confirmInput" type="text" autocomplete="off"
+                    autocapitalize="characters" spellcheck="false"></div>
+            <div class="confirm-actions"><button type="button" class="btn" id="confirmCancel">Cancelar</button><button
+                    type="button" class="btn danger-solid" id="confirmOk">Eliminar</button></div>
+        </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/events.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/pwa.js"></script>
+    <script src="js/models/Storage.js"></script>
+    <script src="js/models/Validate.js"></script>
+    <script src="js/models/Vault.js"></script>
+    <script src="js/models/SyncMerge.js"></script>
+    <script src="js/models/SupabaseClient.js"></script>
+    <script src="js/models/Store.js"></script>
+    <script src="js/models/Schema.js"></script>
+    <script src="js/models/Metrics.js"></script>
+    <script src="js/models/Advisory.js"></script>
+    <script src="js/models/Learn.js"></script>
+    <script src="js/models/Legal.js"></script>
+    <script src="js/models/Share.js"></script>
+    <script src="js/models/Sync.js"></script>
+    <script src="js/models/Entities.js"></script>
+    <script src="js/models/Selectors.js"></script>
+    <script src="js/models/DemoData.js"></script>
+    <script src="js/models/ExerciseGuides.js"></script>
+    <script src="js/models/ExerciseLibrary.js"></script>
+    <script src="js/views/Layout.js"></script>
+    <script src="js/views/Toast.js"></script>
+    <script src="js/views/Confirm.js"></script>
+    <script src="js/views/Modal.js"></script>
+    <script src="js/views/FormFields.js"></script>
+    <script src="js/views/ExerciseArt.js"></script>
+    <script src="js/views/Charts.js"></script>
+    <script src="js/views/AdvisoryView.js"></script>
+    <script src="js/views/ProgressView.js"></script>
+    <script src="js/views/ReportView.js"></script>
+    <script src="js/views/LearnView.js"></script>
+    <script src="js/views/LegalView.js"></script>
+    <script src="js/views/ShareView.js"></script>
+    <script src="js/views/InstallView.js"></script>
+    <script src="js/views/SyncView.js"></script>
+    <script src="js/views/ExerciseGuideView.js"></script>
+    <script src="js/views/Forms.js"></script>
+    <script src="js/views/DashboardView.js"></script>
+    <script src="js/views/ClientsView.js"></script>
+    <script src="js/views/WorkoutsView.js"></script>
+    <script src="js/views/MeasuresView.js"></script>
+    <script src="js/views/NutritionView.js"></script>
+    <script src="js/views/CheckinsView.js"></script>
+    <script src="js/views/SettingsView.js"></script>
+    <script src="js/views/Gate.js"></script>
+    <script src="js/views/LibraryView.js"></script>
+    <script src="js/views/PortalView.js"></script>
+    <script src="js/controllers/AppController.js"></script>
+    <script src="js/controllers/DashboardController.js"></script>
+    <script src="js/controllers/ClientsController.js"></script>
+    <script src="js/controllers/WorkoutsController.js"></script>
+    <script src="js/controllers/MeasuresController.js"></script>
+    <script src="js/controllers/NutritionController.js"></script>
+    <script src="js/controllers/CheckinsController.js"></script>
+    <script src="js/controllers/LibraryController.js"></script>
+    <script src="js/controllers/PortalController.js"></script>
+    <script src="js/controllers/LearnController.js"></script>
+    <script src="js/controllers/LegalController.js"></script>
+    <script src="js/controllers/ShareController.js"></script>
+    <script src="js/controllers/PwaController.js"></script>
+    <script src="js/controllers/SyncController.js"></script>
+    <script src="js/controllers/ReportController.js"></script>
+    <script src="js/controllers/SettingsController.js"></script>
+    <script src="js/controllers/SecurityController.js"></script>
+    <script src="js/views/AuthView.js"></script>
+    <script src="js/controllers/AuthController.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

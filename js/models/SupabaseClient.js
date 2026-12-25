@@ -48,6 +48,18 @@ PF.Supabase = (function () {
     return loadSessionAndRole();
   }
 
+  async function signUp(email, password) {
+    const sb = ready();
+    if (!sb) throw new Error('Supabase no está configurado en config.js');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) throw error;
+    session = data.session || null;
+    if (!session) {
+      return { session: null, profile: null, needsEmailConfirm: true };
+    }
+    return loadSessionAndRole();
+  }
+
   async function signOut() {
     const sb = ready();
     if (sb) await sb.auth.signOut();
@@ -59,6 +71,14 @@ PF.Supabase = (function () {
     return profile ? profile.role : null;
   }
 
+  function clientId() {
+    return profile ? profile.client_id || null : null;
+  }
+
+  function getProfile() {
+    return profile ? { ...profile } : null;
+  }
+
   function currentUser() {
     return session && session.user ? session.user : null;
   }
@@ -67,13 +87,20 @@ PF.Supabase = (function () {
     const sb = ready();
     if (!sb || !session) throw new Error('Sin sesión activa');
     const out = { clients: [], workouts: [], measures: [], nutrition: [], checkins: [], exercises: [] };
+    const isClient = profile && profile.role === 'client';
 
     for (const table of TABLES) {
-      let q = sb.from(table).select('id, payload');
-      if (profile && profile.role === 'client') {
-        if (table === 'clients' && profile.client_id) q = q.eq('id', profile.client_id);
-        else if (CLIENT_SCOPED.has(table) && profile.client_id) q = q.eq('client_id', profile.client_id);
+      if (isClient && (table === 'clients' || CLIENT_SCOPED.has(table)) && !profile.client_id) {
+        out[table] = [];
+        continue;
       }
+
+      let q = sb.from(table).select('id, payload');
+      if (isClient) {
+        if (table === 'clients') q = q.eq('id', profile.client_id);
+        else if (CLIENT_SCOPED.has(table)) q = q.eq('client_id', profile.client_id);
+      }
+
       const { data: rows, error } = await q;
       if (error) throw error;
       out[table] = (rows || []).map(r => r.payload).filter(Boolean);
@@ -85,7 +112,9 @@ PF.Supabase = (function () {
   async function pushCollection(kind, records) {
     const sb = ready();
     if (!sb || !session) throw new Error('Sin sesión activa');
-    if (profile && profile.role !== 'admin') throw new Error('Solo el administrador puede modificar datos');
+    if (!profile || profile.role !== 'admin') {
+      throw new Error('Solo el administrador puede modificar datos');
+    }
 
     const rows = (records || []).map(rec => {
       const row = {
@@ -105,10 +134,23 @@ PF.Supabase = (function () {
   async function deleteRecord(kind, id) {
     const sb = ready();
     if (!sb || !session) return;
-    if (profile && profile.role !== 'admin') return;
+    if (!profile || profile.role !== 'admin') return;
     const { error } = await sb.from(kind).delete().eq('id', id);
     if (error) throw error;
   }
 
-  return { ready, loadSessionAndRole, signIn, signOut, role, currentUser, pullAll, pushCollection, deleteRecord };
+  return {
+    ready,
+    loadSessionAndRole,
+    signIn,
+    signUp,
+    signOut,
+    role,
+    clientId,
+    getProfile,
+    currentUser,
+    pullAll,
+    pushCollection,
+    deleteRecord
+  };
 })();

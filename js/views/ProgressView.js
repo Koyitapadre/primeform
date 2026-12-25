@@ -15,7 +15,7 @@ PF.Views.Progress = (function () {
   const field = (p, k) => p.fields.find(f => f.def.key === k);
   const der = (p, k) => p.derived.find(d => d.key === k);
   // botón "i" (no se imprime en el informe)
-  const info = (p, o) => (key, label) => o.report ? '' : PF.Views.Learn.btn(key, p.client.id, label);
+  const info = (p, o) => (key, label) => (o.report || !(PF.Views && PF.Views.Learn && PF.Views.Learn.btn)) ? '' : PF.Views.Learn.btn(key, p.client.id, label);
 
   function kpis(p, I) {
     const out = [], w = field(p, 'weight'), fa = field(p, 'fat'), mu = field(p, 'muscle'), wa = field(p, 'waist'), bm = der(p, 'bmi'), wt = der(p, 'whtr');
@@ -26,7 +26,8 @@ PF.Views.Progress = (function () {
     if (mu) out.push(card('muscle', 'Masa muscular', fmt(mu.last, 1), 'kg', mu.n > 1 ? delta(mu.delta, 1, 'kg', mu.tone) : ''));
     if (wa) out.push(card('waist', 'Cintura', fmt(wa.last, 1), 'cm', chip(wa.cat), wa.n > 1 ? delta(wa.delta, 1, 'cm', wa.tone) : ''));
     if (wt) out.push(card('whtr', 'Cintura / estatura', fmt(wt.last, 2), '', chip(wt.cat), wt.n > 1 ? delta(wt.delta, 2, '', wt.tone) : ''));
-    return `<div class="kpis">${out.join('')}</div><p class="pv-legend"><span class="delta good">▼▲ verde</span> cambio favorable · <span class="delta bad">▼▲ rojo</span> cambio contrario · <span class="delta neutral">gris</span> neutro ${I('colors', 'colores y flechas')}</p><p class="pv-legend">${esc(PF.Advisory.LABELS)}</p>`;
+    const labelsText = (PF.Advisory && PF.Advisory.LABELS) ? esc(PF.Advisory.LABELS) : '';
+    return `<div class="kpis">${out.join('')}</div><p class="pv-legend"><span class="delta good">▼▲ verde</span> cambio favorable · <span class="delta bad">▼▲ rojo</span> cambio contrario · <span class="delta neutral">gris</span> neutro ${I('colors', 'colores y flechas')}</p>${labelsText ? `<p class="pv-legend">${labelsText}</p>` : ''}`;
   }
 
   function composition(p, I) {
@@ -53,7 +54,10 @@ PF.Views.Progress = (function () {
       if (g.daysLeft > 0 && g.neededPerWeek != null) t += ` Para la fecha objetivo (${fmtDate(p.client.goalDate)}) haría falta ${g.neededPerWeek > 0 ? '+' : ''}${fmt(g.neededPerWeek, 2)}${u}/semana${g.onTrack === true ? ' · ✅ va a tiempo' : g.onTrack === false ? ' · ⚠ va con retraso' : ''}.`;
       return t;
     };
-    return `<div class="pv-card"><h3>Metas ${I('goals', 'metas y proyección')}</h3><div class="goals">${PF.Views.Advisory.line(PF.Advisory.GOALS)}${p.goals.map(g => `<div class="goal"><div class="goal-top"><b>${esc(g.label)}: ${fmt(g.target, 1)} ${esc(g.unit)}</b><span>${g.pct}%</span></div><div class="progressbar" role="progressbar" aria-valuenow="${g.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${g.pct}%"></i></div><p class="goal-text">Inicio ${fmt(g.start, 1)} → Actual ${fmt(g.current, 1)} ${esc(g.unit)}. ${text(g)}</p></div>`).join('')}</div></div>`;
+    const advLine = (PF.Views && PF.Views.Advisory && typeof PF.Views.Advisory.line === 'function' && PF.Advisory)
+      ? PF.Views.Advisory.line(PF.Advisory.GOALS)
+      : '';
+    return `<div class="pv-card"><h3>Metas ${I('goals', 'metas y proyección')}</h3><div class="goals">${advLine}${p.goals.map(g => `<div class="goal"><div class="goal-top"><b>${esc(g.label)}: ${fmt(g.target, 1)} ${esc(g.unit)}</b><span>${g.pct}%</span></div><div class="progressbar" role="progressbar" aria-valuenow="${g.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${g.pct}%"></i></div><p class="goal-text">Inicio ${fmt(g.start, 1)} → Actual ${fmt(g.current, 1)} ${esc(g.unit)}. ${text(g)}</p></div>`).join('')}</div></div>`;
   }
 
   function charts(p, light, report, I) {
@@ -74,6 +78,7 @@ PF.Views.Progress = (function () {
 
   // Guía: qué significa cada indicador (en pantalla) / cómo leer el informe (impreso)
   function guide(p, o) {
+    if (!(PF.Learn && typeof PF.Learn.glossary === 'function')) return '';
     const g = PF.Learn.glossary(p); if (!g.length) return '';
     if (o.report) return `<div class="pv-card"><h3>Cómo leer este informe</h3><dl class="rp-gloss">${g.map(x => `<div><dt>${esc(x.title)}</dt><dd>${esc(x.line)}${x.formula ? ` <code>${esc(x.formula)}</code>` : ''}</dd></div>`).join('')}</dl></div>`;
     return `<details class="pv-card pv-guide"><summary>📘 Guía: qué significa cada indicador (${g.length})</summary><p class="pv-note">Tocá «Ver detalle» para saber cómo se calcula, qué rangos existen y por qué cada resultado cae en su categoría.</p><ul class="guide">${g.map(x => `<li><div><b>${esc(x.title)}</b><span>${esc(x.line)}</span></div><button type="button" class="btn small" data-action="learn:open" data-key="${esc(x.key)}" data-id="${esc(p.client.id)}">Ver detalle</button></li>`).join('')}</ul></details>`;
@@ -89,10 +94,15 @@ PF.Views.Progress = (function () {
   function render(p, o = {}) {
     if (!p) return '<div class="empty">Sin datos.</div>';
     const I = info(p, o);
-    const adv = PF.Views.Advisory.box(o.self);
-    if (!p.count) return `<div class="pv ${o.light ? 'pv-light' : ''}">${p.now.bmi != null ? adv : ''}<div class="empty">Todavía no hay evaluaciones registradas. Registrá la primera para ver indicadores, gráficos y metas.</div>${p.now.bmi != null ? `<div class="kpis"><div class="kpi"><div class="kpi-top"><small>IMC (con el peso inicial)</small>${I('bmi', 'IMC')}</div><strong>${fmt(p.now.bmi, 1)}</strong><div class="kpi-sub">${chip(p.now.bmiCat)}</div></div></div>` : ''}</div>`;
+    const advBox = (PF.Views && PF.Views.Advisory && typeof PF.Views.Advisory.box === 'function')
+      ? PF.Views.Advisory.box(o.self)
+      : '';
+    const advShort = (PF.Advisory && typeof PF.Advisory.short === 'function')
+      ? PF.Advisory.short(o.self)
+      : '';
+    if (!p.count) return `<div class="pv ${o.light ? 'pv-light' : ''}">${p.now.bmi != null ? advBox : ''}<div class="empty">Todavía no hay evaluaciones registradas. Registrá la primera para ver indicadores, gráficos y metas.</div>${p.now.bmi != null ? `<div class="kpis"><div class="kpi"><div class="kpi-top"><small>IMC (con el peso inicial)</small>${I('bmi', 'IMC')}</div><strong>${fmt(p.now.bmi, 1)}</strong><div class="kpi-sub">${chip(p.now.bmiCat)}</div></div></div>` : ''}</div>`;
     const hl = p.highlights.length ? `<div class="pv-card"><h3>Resumen automático ${I('summary', 'resumen automático')}</h3><ul class="pv-hl">${p.highlights.map(h => `<li class="${esc(h.tone)}">${esc(h.text)}</li>`).join('')}</ul></div>` : '';
-    return `<div class="pv ${o.light ? 'pv-light' : ''}">${adv}${kpis(p, I)}${hl}${goals(p, I)}${composition(p, I)}${charts(p, o.light, o.report, I)}${compare(p, I)}${guide(p, o)}${o.noHistory ? '' : history(p, o.report)}<p class="pv-note">${esc(PF.Advisory.short(o.self))}</p></div>`;
+    return `<div class="pv ${o.light ? 'pv-light' : ''}">${advBox}${kpis(p, I)}${hl}${goals(p, I)}${composition(p, I)}${charts(p, o.light, o.report, I)}${compare(p, I)}${guide(p, o)}${o.noHistory ? '' : history(p, o.report)}${advShort ? `<p class="pv-note">${esc(advShort)}</p>` : ''}</div>`;
   }
   return { render };
 })();

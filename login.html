@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="PRIMEFORM">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://uislhzyhrhrfogciyjle.supabase.co wss://uislhzyhrhrfogciyjle.supabase.co https://cdn.jsdelivr.net; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#050c18">
+    <title>PRIMEFORM — Iniciar sesión</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="gated">
+    <noscript>
+        <p style="padding:24px;color:#fff;font:16px sans-serif">PRIMEFORM necesita JavaScript activado para funcionar.
+        </p>
+    </noscript>
+
+    <div class="gate" id="gate"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/events.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/models/Validate.js"></script>
+    <script src="js/models/Schema.js"></script>
+    <script src="js/models/SupabaseClient.js"></script>
+    <script src="js/views/AuthView.js"></script>
+    <script src="js/controllers/AuthController.js"></script>
+    <script src="js/login.js"></script>
+</body>
+
+</html>

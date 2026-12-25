@@ -3,39 +3,64 @@ PF.Controllers.Clients = (function () {
   const V = PF.Views, S = PF.Selectors, Store = PF.Store, App = () => PF.Controllers.App;
 
   function render() { V.Clients.render(S.filterClients(V.Clients.filters())); V.Clients.renderSlots(S.slotInfo()); }
-  // Solo los clientes «Activo» ocupan cupo; si no queda lugar se ofrece dejar a la persona «En espera»
+
   function slotError(status, id) {
     const s = S.slotInfo(); if (status !== 'Activo' || !s.limit) return null;
     const cur = id && Store.find('clients', id), active = s.active - (cur && cur.status === 'Activo' ? 1 : 0);
     return active >= s.limit ? `No hay cupos libres (${s.active} de ${s.limit} ocupados). Elegí «En espera» o ampliá los cupos en Datos y ajustes.` : null;
   }
 
+  async function saveClientInSupabase(record) {
+    if (!PF.Supabase || !PF.Supabase.ready() || PF.Supabase.role() !== 'admin') return false;
+    await PF.Supabase.pushCollection('clients', [record]);
+    return true;
+  }
+
   function create() {
     V.Forms.client({
-      onSubmit(values) {
+      async onSubmit(values) {
         const r = PF.Entities.client(values);
         if (!r.ok) return App().fail('client', r);
         const se = slotError(r.record.status); if (se) return App().fail('client', { errors: { status: se } });
+
         V.Modal.close();
         Store.add('clients', r.record);
-        V.Toast.show('Cliente creado correctamente');
+
+        try {
+          const synced = await saveClientInSupabase(r.record);
+          V.Toast.show(synced
+            ? 'Cliente creado y guardado en Supabase (correo autorizado)'
+            : 'Cliente creado localmente');
+        } catch (e) {
+          V.Toast.show('⚠ Cliente guardado local, pero falló Supabase: ' + ((e && e.message) || 'revisá conexión/RLS'));
+        }
       }
     });
   }
+
   function edit(id) {
     const c = Store.find('clients', id); if (!c) return;
     V.Forms.client({
       initial: c,
-      onSubmit(values) {
+      async onSubmit(values) {
         const r = PF.Entities.client(values, { existingId: id });
         if (!r.ok) return App().fail('client', r);
         const se = slotError(r.record.status, id); if (se) return App().fail('client', { errors: { status: se } });
+
+        const updated = { ...c, ...r.record };
         V.Modal.close();
         Store.update('clients', id, r.record);
-        V.Toast.show('Datos del cliente actualizados');
+
+        try {
+          const synced = await saveClientInSupabase(updated);
+          V.Toast.show(synced ? 'Cliente actualizado en Supabase' : 'Datos del cliente actualizados');
+        } catch (e) {
+          V.Toast.show('⚠ Actualizado local, pero falló Supabase: ' + ((e && e.message) || 'error de red'));
+        }
       }
     });
   }
+
   function remove(id) {
     const c = Store.find('clients', id); if (!c) return;
     const n = k => Store.list(k).filter(x => x.clientId === id).length, pl = (v, one, many) => `${v} ${v === 1 ? one : many}`;
@@ -47,6 +72,7 @@ PF.Controllers.Clients = (function () {
       done: 'Cliente eliminado', run: () => Store.removeClient(id)
     });
   }
+
   function showProfile(id) { const p = S.clientProfile(id); if (p) V.Forms.profile(p); }
 
   function init() {
