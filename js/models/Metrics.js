@@ -8,7 +8,12 @@ PF.Metrics = (function () {
   const U = PF.Utils;
   const round = (n, d = 1) => { const f = Math.pow(10, d); return Math.round(n * f) / f; };
   const dayDiff = (a, b) => Math.round((Date.UTC(...b.split('-').map((x, i) => i === 1 ? +x - 1 : +x)) - Date.UTC(...a.split('-').map((x, i) => i === 1 ? +x - 1 : +x))) / 864e5);
-  const byDateAsc = (a, b) => a.date.localeCompare(b.date), byDateDesc = (a, b) => b.date.localeCompare(a.date);
+  const isoDate = d => String(d || '').slice(0, 10);
+  const byDateAsc = (a, b) =>
+    isoDate(a.date).localeCompare(isoDate(b.date)) ||
+    String(a.created || '').localeCompare(String(b.created || '')) ||
+    String(a.id || '').localeCompare(String(b.id || ''));
+  const byDateDesc = (a, b) => byDateAsc(b, a);
 
   /* Campos de progreso físico: etiqueta, unidad, decimales y qué dirección es "mejor" */
   const FIELDS = [

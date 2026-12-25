@@ -54,6 +54,30 @@
             [C.Portal, C.Report, C.Legal, C.Pwa].forEach(c => c && c.init && c.init());
             PF.Events.on('modal:close', () => PF.Views.Modal.close());
 
+            PF.Events.on('exercise:guide', ({ name }) => {
+                if (!name || !PF.Views.ExerciseGuide) return;
+
+                const storeExercises = (PF.Store && PF.Store.list) ? PF.Store.list('exercises') : [];
+                const match = storeExercises.find(
+                    ex => (ex.name || '').toLowerCase() === String(name).toLowerCase()
+                );
+
+                const libMatch = (!match && PF.ExerciseLibrary && PF.ExerciseLibrary.find)
+                    ? PF.ExerciseLibrary.find(name)
+                    : null;
+
+                const exercise = match || libMatch || {
+                    name,
+                    tpl: 'squat',
+                    group: 'General',
+                    equip: '—',
+                    desc: 'Guía general del ejercicio.',
+                    builtin: false
+                };
+
+                PF.Views.ExerciseGuide.open(exercise);
+            });
+
             const remote = await PF.Supabase.pullAll();
             if (PF.Store && PF.Store.loadEphemeral) {
                 PF.Store.loadEphemeral(remote);

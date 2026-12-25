@@ -51,7 +51,7 @@ PF.Controllers.Auth = (function () {
             if (/Email not confirmed/i.test(rawMsg)) {
                 ctl.setError('Tu correo aún no está confirmado. Revisá tu bandeja o pedile al entrenador que active tu cuenta.');
             } else if (/Invalid login credentials/i.test(rawMsg)) {
-                ctl.setError('Correo o contraseña incorrectos (si acabás de crear la cuenta, verificá que esté confirmada en Supabase).');
+                ctl.setError('Correo o contraseña incorrectos.');
             } else if (/autorizado|whitelist|Database error saving new user/i.test(rawMsg)) {
                 ctl.setError('Este correo no está autorizado por el entrenador en PRIMEFORM.');
             } else {

@@ -22,8 +22,22 @@ PF.Views.Install = (function () {
   }
   function open() { PF.Views.Modal.open({ title: isClients() ? 'Guardá tu plan como app' : 'Instalar PRIMEFORM como app', saveLabel: 'Entendido', body: body(), onSave: () => PF.Views.Modal.close() }); }
   function renderCard() {
-    const el = document.getElementById('installCard'); if (!el) return;
-    el.innerHTML = `<h2 style="margin-top:0">📲 ${isClients() ? 'Guardá tu plan como app' : 'Instalar como aplicación'}</h2>${body()}`;
+    const el = document.getElementById('installCard');
+    if (!el) return;
+    if (!PF.Pwa || typeof PF.Pwa.platform !== 'function') {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    try {
+      const content = body();
+      el.innerHTML = `<h2 style="margin-top:0">📲 ${isClients() ? 'Guardá tu plan como app' : 'Instalar como aplicación'}</h2>${content}`;
+      el.hidden = false;
+    } catch (e) {
+      console.error('[PRIMEFORM InstallView] Error renderizando tarjeta:', e);
+      el.hidden = true;
+      el.innerHTML = '';
+    }
   }
   function renderBanner(show) {
     const el = document.getElementById('installBanner'); if (!el) return;
